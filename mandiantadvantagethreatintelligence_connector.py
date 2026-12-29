@@ -56,7 +56,12 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         if response.status_code == 204:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -74,14 +79,21 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         try:
             resp_json = r.json()
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -131,7 +143,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = config.get("base_url") + endpoint
@@ -140,10 +154,17 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
             if self._bearer_token:
                 headers["Authorization"] = f"Bearer {self._bearer_token}"
             headers["X-App-Name"] = "MA-Splunk-SOAR-for-Intel-v1.0.2"
-            r = request_func(url, verify=config.get("verify_server_cert", True), headers=headers, **kwargs)
+            r = request_func(
+                url, verify=config.get("verify_server_cert", True), headers=headers, **kwargs
+            )
         except Exception as e:
             self.save_progress(f"Error connecting to server: {e!s}")
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
@@ -160,7 +181,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         if not token_status:
             return action_result.set_status(phantom.APP_ERROR, "Test Connectivity Failed")
 
-        ret_val, response = self._make_rest_call("v4/entitlements", action_result, params=None, headers=test_headers)
+        ret_val, response = self._make_rest_call(
+            "v4/entitlements", action_result, params=None, headers=test_headers
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed.")
@@ -183,7 +206,12 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         data = {"requests": [{"values": [param.get("indicator")]}]}
 
         ret_val, response = self._make_rest_call(
-            "v4/indicator", action_result, headers=headers, json=data, method="post", params={"include_campaigns": True}
+            "v4/indicator",
+            action_result,
+            headers=headers,
+            json=data,
+            method="post",
+            params={"include_campaigns": True},
         )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting indicator info")
@@ -207,7 +235,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         if not response.get("indicators", []):
             self.save_progress("No indicators retrieved from Mandiant")
-            return action_result.set_status(phantom.APP_SUCCESS, "No indicators retrieved from Mandiant")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, "No indicators retrieved from Mandiant"
+            )
 
         indicator = response["indicators"][0]
         indicator_type = quote(str(indicator["type"]), safe="")
@@ -241,23 +271,34 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         if phantom.is_fail(report_ret_val):
             self.save_progress("Error getting indicator report info")
-            return action_result.set_status(phantom.APP_ERROR, "Error getting indicator report info")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error getting indicator report info"
+            )
 
         output = {
             "value": indicator["value"],
             "type": indicator["type"],
             "confidence": indicator["mscore"],
             "categories": list(categories),
-            "attributed_associations": [{"name": a["name"], "type": a["type"]} for a in indicator.get("attributed_associations", [])],
+            "attributed_associations": [
+                {"name": a["name"], "type": a["type"]}
+                for a in indicator.get("attributed_associations", [])
+            ],
             "first_seen": indicator["first_seen"],
             "last_seen": indicator["last_seen"],
             "reports": report_response.get("reports", []),
             "campaigns": indicator["campaigns"],
         }
         if indicator["type"] == "md5":
-            output["associated_md5"] = next(h["value"] for h in indicator["associated_hashes"] if h["type"] == "md5")
-            output["associated_sha1"] = next(h["value"] for h in indicator["associated_hashes"] if h["type"] == "sha1")
-            output["associated_sha256"] = next(h["value"] for h in indicator["associated_hashes"] if h["type"] == "sha256")
+            output["associated_md5"] = next(
+                h["value"] for h in indicator["associated_hashes"] if h["type"] == "md5"
+            )
+            output["associated_sha1"] = next(
+                h["value"] for h in indicator["associated_hashes"] if h["type"] == "sha1"
+            )
+            output["associated_sha256"] = next(
+                h["value"] for h in indicator["associated_hashes"] if h["type"] == "sha256"
+            )
 
         action_result.add_data(output)
 
@@ -274,7 +315,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "application/json"}
         threat_actor = quote(str(param.get("threat_actor")), safe="")
 
-        ret_val, response = self._make_rest_call(f"v4/actor/{threat_actor}", action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            f"v4/actor/{threat_actor}", action_result, headers=headers, method="get"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting threat actor info")
             return action_result.set_status(phantom.APP_ERROR, "Error getting threat actor info")
@@ -283,11 +326,15 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         output = response
 
-        report_ret_val, report_response = self._make_rest_call(f"v4/actor/{threat_actor}/reports", action_result, headers=headers, method="get")
+        report_ret_val, report_response = self._make_rest_call(
+            f"v4/actor/{threat_actor}/reports", action_result, headers=headers, method="get"
+        )
 
         if phantom.is_fail(report_ret_val):
             self.save_progress("Error getting threat actor report info")
-            return action_result.set_status(phantom.APP_ERROR, "Error getting threat actor report info")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error getting threat actor report info"
+            )
 
         self.save_progress("Retrieved threat actor report information")
 
@@ -297,7 +344,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         if phantom.is_fail(campaign_ret_val):
             self.save_progress("Error getting threat actor campaign info")
-            return action_result.set_status(phantom.APP_ERROR, "Error getting threat actor campaign info")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error getting threat actor campaign info"
+            )
 
         self.save_progress("Retrieved threat actor campaign information")
 
@@ -325,7 +374,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "application/json"}
         vulnerability = quote(str(param.get("vulnerability")), safe="")
 
-        ret_val, response = self._make_rest_call(f"v4/vulnerability/{vulnerability}", action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            f"v4/vulnerability/{vulnerability}", action_result, headers=headers, method="get"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting vulnerability info")
             return action_result.set_status(phantom.APP_ERROR, "Error getting vulnerability info")
@@ -350,7 +401,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "application/json"}
         malware_family = quote(str(param.get("malware_family")), safe="")
 
-        ret_val, response = self._make_rest_call(f"v4/malware/{malware_family}", action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            f"v4/malware/{malware_family}", action_result, headers=headers, method="get"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting malware family info")
             return action_result.set_status(phantom.APP_ERROR, "Error getting malware family info")
@@ -365,7 +418,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         if phantom.is_fail(report_ret_val):
             self.save_progress("Error getting malware family report info")
-            return action_result.set_status(phantom.APP_ERROR, "Error getting malware family report info")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error getting malware family report info"
+            )
 
         self.save_progress("Retrieved malware family report information")
 
@@ -375,7 +430,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         if phantom.is_fail(campaign_ret_val):
             self.save_progress("Error getting malware family campaign info")
-            return action_result.set_status(phantom.APP_ERROR, "Error getting malware family campaign info")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error getting malware family campaign info"
+            )
 
         self.save_progress("Retrieved malware family campaign information")
 
@@ -399,7 +456,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         data = {"search": param.get("query")}
 
-        ret_val, response = self._make_rest_call("v4/search", action_result, headers=headers, method="post", json=data)
+        ret_val, response = self._make_rest_call(
+            "v4/search", action_result, headers=headers, method="post", json=data
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error performing search")
             return action_result.set_status(phantom.APP_ERROR, "Error performing search")
@@ -416,7 +475,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
                 break
 
             data["next"] = response["next"]
-            ret_val, response = self._make_rest_call("v4/search", action_result, headers=headers, method="post", json=data)
+            ret_val, response = self._make_rest_call(
+                "v4/search", action_result, headers=headers, method="post", json=data
+            )
             if phantom.is_fail(ret_val):
                 self.save_progress("Error performing search")
                 return action_result.set_status(phantom.APP_ERROR, "Error performing search")
@@ -438,10 +499,14 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "text/html"}
         report_id = quote(str(param.get("report_id")), safe="")
 
-        ret_val, response = self._make_rest_call(f"v4/report/{report_id}", action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            f"v4/report/{report_id}", action_result, headers=headers, method="get"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting report")
-            return action_result.set_status(phantom.APP_ERROR, f"Error getting report: {ret_val} {response}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error getting report: {ret_val} {response}"
+            )
 
         self.save_progress("Report retrieved successfully")
 
@@ -461,9 +526,15 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "application/json"}
 
         current_time = datetime.datetime.now()
-        query = {"start_epoch": int((current_time - datetime.timedelta(days=int(param.get("days", 7)))).timestamp())}
+        query = {
+            "start_epoch": int(
+                (current_time - datetime.timedelta(days=int(param.get("days", 7)))).timestamp()
+            )
+        }
 
-        ret_val, response = self._make_rest_call("v4/reports", action_result, headers=headers, params=query, method="get")
+        ret_val, response = self._make_rest_call(
+            "v4/reports", action_result, headers=headers, params=query, method="get"
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting reports")
@@ -476,7 +547,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
             query = {"next": response["next"]}
 
-            ret_val, response = self._make_rest_call("v4/reports", action_result, headers=headers, params=query, method="get")
+            ret_val, response = self._make_rest_call(
+                "v4/reports", action_result, headers=headers, params=query, method="get"
+            )
 
             if phantom.is_fail(ret_val):
                 self.save_progress("Error getting reports")
@@ -487,7 +560,12 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         self.save_progress("Report retrieved successfully")
 
         if param.get("report_type") and param.get("report_type") != "":
-            new_output = list(filter(lambda r: param.get("report_type").upper() == r["report_type"].upper(), output["objects"]))
+            new_output = list(
+                filter(
+                    lambda r: param.get("report_type").upper() == r["report_type"].upper(),
+                    output["objects"],
+                )
+            )
             output["objects"] = new_output
 
         action_result.add_data(output)
@@ -505,7 +583,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
         headers = {"Accept": "application/json"}
         campaign = quote(str(param.get("campaign")), safe="")
 
-        ret_val, response = self._make_rest_call(f"v4/campaign/{campaign}", action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            f"v4/campaign/{campaign}", action_result, headers=headers, method="get"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Error getting campaign info")
             return action_result.set_status(phantom.APP_ERROR, "Error getting campaign info")
@@ -514,7 +594,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         output = response
 
-        report_ret_val, report_response = self._make_rest_call(f"v4/campaign/{campaign}/reports", action_result, headers=headers, method="get")
+        report_ret_val, report_response = self._make_rest_call(
+            f"v4/campaign/{campaign}/reports", action_result, headers=headers, method="get"
+        )
 
         if phantom.is_fail(report_ret_val):
             self.save_progress("Error getting campaign report info")
@@ -544,7 +626,9 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
             auth = (config.get("api_key"), config.get("secret_key"))
             headers = {"Accept": "application/json"}
             data = {"grant_type": "client_credentials", "scope": ""}
-            ret_val, response = self._make_rest_call("token", action_result, headers=headers, data=data, auth=auth, method="post")
+            ret_val, response = self._make_rest_call(
+                "token", action_result, headers=headers, data=data, auth=auth, method="post"
+            )
 
             if phantom.is_fail(ret_val):
                 self.save_progress(f"Error getting new Bearer Token: {ret_val}")

@@ -7,7 +7,7 @@
     "logo": "logo_mandiantthreatintelligence.svg",
     "logo_dark": "logo_mandiantthreatintelligence_dark.svg",
     "product_name": "Threat Intelligence for Splunk SOAR",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "fips_compliant": false,
     "product_version_regex": ".*",
     "publisher": "Mandiant",
@@ -16,7 +16,7 @@
     "utctime_updated": "2026-10-23T17:02:31.090094Z",
     "package_name": "phantom_mandiantadvantagethreatintelligence",
     "main_module": "mandiantadvantagethreatintelligence_connector.py",
-    "min_phantom_version": "5.5.0",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
     "configuration": {
         "api_key": {
@@ -1517,9 +1517,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }

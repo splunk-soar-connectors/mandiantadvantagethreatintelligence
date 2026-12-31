@@ -1,7 +1,7 @@
 # Mandiant Advantage Threat Intelligence
 
 Publisher: Mandiant <br>
-Connector Version: 1.2.3 <br>
+Connector Version: 1.2.4 <br>
 Product Vendor: Mandiant <br>
 Product Name: Threat Intelligence for Splunk SOAR <br>
 Minimum Product Version: 7.0.0

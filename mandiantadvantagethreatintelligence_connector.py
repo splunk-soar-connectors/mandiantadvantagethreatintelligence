@@ -69,7 +69,7 @@ class MandiantThreatIntelligenceConnector(BaseConnector):
 
         try:
             html_text = response.text
-        except:
+        except BaseException:
             html_text = "Cannot parse HTML"
 
         return RetVal(phantom.APP_SUCCESS, html_text)

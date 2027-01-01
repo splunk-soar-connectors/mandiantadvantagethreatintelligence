@@ -1,4 +1,4 @@
-# File: mandiantadvantagethreatintelligence_view.py
+# This source file is mandiantadvantagethreatintelligence_view.py.
 #
 # Copyright (c) Mandiant, 2023-2026
 #

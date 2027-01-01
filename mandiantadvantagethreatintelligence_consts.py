@@ -1,4 +1,4 @@
-# File: mandiantadvantagethreatintelligence_consts.py
+# This source file is mandiantadvantagethreatintelligence_consts.py.
 #
 # Copyright (c) Mandiant, 2023-2026
 #

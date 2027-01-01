@@ -1,4 +1,4 @@
-# File: mandiantadvantagethreatintelligence_connector.py
+# This source file is mandiantadvantagethreatintelligence_connector.py.
 #
 # Copyright (c) Mandiant, 2023-2026
 #
@@ -23,7 +23,6 @@ from urllib.parse import quote
 import phantom.app as phantom
 
 # Usage of the consts file is recommended
-# from mandiantthreatintelligence_consts import *
 import requests
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
